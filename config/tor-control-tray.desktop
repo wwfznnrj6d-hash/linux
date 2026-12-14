@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tor panel toggle
+Name[tr]=Tor panel anahtarı
+Comment=Toggle system-wide Tor mode from the COSMIC status area
+Comment[tr]=COSMIC durum alanından sistem genelinde Tor modunu açıp kapat
+Exec=/usr/bin/python /usr/local/share/tor-mode/tor-tray.py
+Icon=network-vpn-symbolic
+Terminal=false
+X-GNOME-Autostart-enabled=true
