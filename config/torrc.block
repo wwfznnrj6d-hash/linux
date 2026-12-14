@@ -1,0 +1,8 @@
+# BEGIN linux-tor-integration managed settings
+SocksPort 127.0.0.1:9050
+TransPort 127.0.0.1:9040
+DNSPort 127.0.0.1:9053
+DNSPort [::1]:9053
+TransProxyType default
+ClientUseIPv6 0
+# END linux-tor-integration managed settings

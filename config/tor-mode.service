@@ -1,0 +1,13 @@
+[Unit]
+Description=Optional system-wide Tor transparent TCP mode firewall
+After=network-online.target tor.service
+Wants=network-online.target tor.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/nft -c -f /etc/tor-mode/rules.nft
+ExecStart=/usr/local/libexec/tor-mode activate
+ExecStop=/usr/local/libexec/tor-mode deactivate
+TimeoutStartSec=30
+TimeoutStopSec=15

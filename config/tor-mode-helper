@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+
+case "${1:-}" in
+  activate)
+    /usr/bin/systemctl is-active --quiet tor.service || {
+      echo "Tor is not active; refusing to enable the firewall." >&2
+      exit 1
+    }
+    if /usr/bin/nft list table inet tor_mode >/dev/null 2>&1; then
+      # Do not touch a pre-existing table; systemd may be recovering its state.
+      if /usr/bin/nft list table inet tor_mode | grep -q 'chain output_nat' && \
+         /usr/bin/nft list table inet tor_mode | grep -q 'chain output_guard'; then
+        exit 0
+      fi
+      echo "An unrelated inet tor_mode table already exists; refusing to alter it." >&2
+      exit 1
+    fi
+    /usr/bin/nft -f /etc/tor-mode/rules.nft
+    ;;
+  deactivate)
+    if /usr/bin/nft list table inet tor_mode >/dev/null 2>&1; then
+      /usr/bin/nft delete table inet tor_mode
+    fi
+    ;;
+  *)
+    echo "Usage: $0 {activate|deactivate}" >&2
+    exit 2
+    ;;
+esac

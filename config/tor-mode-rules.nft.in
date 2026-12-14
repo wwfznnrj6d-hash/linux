@@ -1,0 +1,25 @@
+table inet tor_mode {
+    chain output_nat {
+        type nat hook output priority dstnat; policy accept;
+        # Tor's own user must reach relays directly and avoid a redirect loop.
+        meta skuid != @TOR_UID@ udp dport 53 redirect to :9053
+        meta skuid != @TOR_UID@ tcp dport 53 redirect to :9053
+        # Proxy public IPv4 TCP; allow LAN/private and local traffic.
+        meta skuid != @TOR_UID@ ip daddr != { 0.0.0.0/8, 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } tcp dport != 53 redirect to :9040
+    }
+
+    chain output_guard {
+        type filter hook output priority filter; policy accept;
+        oifname "lo" accept
+        ip daddr { 0.0.0.0/8, 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } accept
+        ip6 daddr { ::1, fe80::/10, fc00::/7, ff00::/8 } accept
+        # Tor's own public TCP circuits are the only direct public TCP egress.
+        meta skuid @TOR_UID@ meta l4proto tcp accept
+        # DHCPv4 client renewal; all other public UDP is blocked.
+        udp dport 67 accept
+        # Essential IPv4 path-MTU/network error signaling.
+        ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
+        # Includes all other public UDP and global IPv6 egress.
+        counter drop
+    }
+}
