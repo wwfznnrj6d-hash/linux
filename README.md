@@ -13,7 +13,7 @@ On a fully updated Arch Linux COSMIC system, clone this repository and run the i
 ```sh
 git clone https://github.com/wwfznnrj6d-hash/linux.git
 cd linux
-./install.sh "$USER"
+bash ./install.sh "$USER"
 ```
 
 Log out and back in if the Tor panel icon does not appear immediately. Make sure the COSMIC panel includes the **Status Area** applet. The installer uses official Arch packages only.
@@ -41,4 +41,4 @@ journalctl -u tor.service -b
 sudo nft list table inet tor_mode
 ```
 
-To uninstall and remove only this integration, run `sudo ./uninstall.sh "$USER"`. This leaves Tor installed and preserves the backups.
+To uninstall and remove only this integration, run `sudo bash ./uninstall.sh "$USER"`. This leaves Tor installed and preserves the backups.
