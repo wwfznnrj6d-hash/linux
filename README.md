@@ -1,44 +1,58 @@
-# Arch Linux + COSMIC: optional Tor TCP routing
+# Arch Linux + COSMIC: optional Tor and I2P controls
 
-A reusable, opt-in system-wide Tor transparent proxy integration for Arch Linux with COSMIC. It is designed to coexist with NetworkManager, dnscrypt-proxy, zapret, and an existing nftables ruleset: it does **not** edit those configurations or flush firewall tables.
+Reusable, opt-in COSMIC panel controls for Tor transparent TCP mode and the I2P router. The two integrations are independent; I2P does not alter Tor or its firewall rules.
 
-When enabled, public IPv4 TCP is redirected to Tor `TransPort` (9040), DNS over TCP/UDP port 53 is redirected to Tor `DNSPort` (9053), public UDP is blocked, and public IPv6 egress is blocked. Loopback, LAN/private ranges, DHCP, and Tor's own TCP are handled separately. Tor's local SOCKS port is 9050. The COSMIC panel status-area icon toggles the mode with one click: white means enabled, dim gray-white means disabled, red means fail-closed (firewall active but Tor stopped).
+## Tor mode
 
-> This is not a full VPN. Tor only transports TCP. UDP is blocked, not tunneled. Public IPv6 is fail-closed. LAN/private destinations bypass Tor. Tailscale and other UDP-dependent software may stop working while Tor mode is on.
+The original Tor integration redirects public IPv4 TCP and DNS to Tor, blocks other public UDP and public IPv6, and has a one-click panel toggle. Read the Tor safety notes below in the Tor section and inspect its scripts before installing.
 
-## Install
+## I2P router toggle
 
-On a fully updated Arch Linux COSMIC system, clone this repository and run the installer as the desktop user (it will request sudo):
+I2P is **not** a general-purpose exit network and cannot transparently carry all device internet traffic like Tor's TransPort setup. This integration only starts/stops the local I2P router and adds a separate COSMIC status-area toggle. It does not alter nftables, DNS, NetworkManager, Tor, or application proxy settings.
+
+The standard local I2P proxy endpoints are:
+
+- HTTP proxy: `127.0.0.1:4444`
+- SOCKS proxy: `127.0.0.1:4447`
+
+Use those endpoints in applications that support I2P proxies. A proxy setting does not automatically make arbitrary sites reachable through I2P; I2P destinations/services are distinct from the public internet.
+
+### Install I2P
+
+On Arch Linux with COSMIC, run as the desktop user:
 
 ```sh
 git clone https://github.com/wwfznnrj6d-hash/linux.git
 cd linux
+bash ./i2p/install.sh "$USER"
+```
+
+The installer installs the official Arch `i2pd` package, a separate panel toggle, and narrowly scoped Polkit permission for starting/stopping `i2pd.service`. The router is **not** enabled at boot. Log out and back in if the panel item does not appear; make sure COSMIC's Status Area applet is present.
+
+The I2P router can take time to bootstrap. The icon reports whether the system service is running, not whether the router is fully integrated or reachable.
+
+To remove just this integration:
+
+```sh
+bash ./i2p/uninstall.sh "$USER"
+```
+
+This leaves the i2pd package and its configuration/data in place.
+
+## Tor installation
+
+On Arch Linux with COSMIC, run as the desktop user:
+
+```sh
 bash ./install.sh "$USER"
 ```
 
-Log out and back in if the Tor panel icon does not appear immediately. Make sure the COSMIC panel includes the **Status Area** applet. The installer uses official Arch packages only.
+When enabled, public IPv4 TCP is redirected to Tor TransPort (9040), DNS over TCP/UDP port 53 to DNSPort (9053), public UDP is blocked, and public IPv6 egress is blocked. Loopback, LAN/private ranges, DHCP, and Tor's own TCP are handled separately. The panel key icon toggles the mode: white means enabled, dim gray-white means disabled, red means fail-closed (firewall active but Tor stopped).
 
-Tor mode is **not** enabled at boot. Use one click on the panel key icon to toggle it. Tor may need a short time to bootstrap after enabling; the icon indicates mode/service state, not anonymity of unrelated application behavior.
+> Tor mode is not a full VPN. UDP is blocked, not tunneled; public IPv6 is fail-closed; LAN/private destinations bypass Tor. UDP-dependent software may stop working while Tor mode is on.
 
-## Safety and coexistence
+The Tor installer backs up relevant files under `/root/tor-mode-backup-<UTC timestamp>/`, does not modify existing NetworkManager, dnscrypt-proxy, zapret, resolver or nftables configuration, and uses only a dedicated `inet tor_mode` table. Reboot defaults to normal networking. Uninstall with `bash ./uninstall.sh "$USER"`; Tor and backups are retained.
 
-- Installer backs up relevant existing configuration files under `/root/tor-mode-backup-<UTC timestamp>/` before changes.
-- dnscrypt-proxy, zapret, NetworkManager, `/etc/resolv.conf`, `/etc/nftables.conf`, and existing firewall tables are not modified. The DNSCrypt service remains running; in Tor mode, local DNS port 53 traffic is redirected to Tor DNSPort.
-- Firewall rules live only in the dedicated `inet tor_mode` table. No `flush ruleset`, table flush, or modification of existing nftables chains is used.
-- The Tor mode systemd unit starts Tor before installing the rules. It uses `Wants=tor.service`, not `Requires=`, so a Tor crash/stop does not remove the fail-closed firewall.
-- A narrow Polkit rule allows the selected desktop user to start/stop only `tor-mode.service` and `tor.service`. The tray process itself is unprivileged.
-- Reboot defaults to normal networking; the Tor service and mode unit are not enabled for boot by this installer.
+## License
 
-## Files and operation
-
-The installer places Tor configuration in `/etc/tor/torrc`, firewall rules/helper in `/etc/tor-mode/` and `/usr/local/libexec/`, the systemd unit in `/etc/systemd/system/tor-mode.service`, the Polkit rule in `/etc/polkit-1/rules.d/`, and the COSMIC StatusNotifier item/autostart entry in `/usr/local/share/tor-mode/` and the selected user's `~/.config/autostart/`.
-
-Status and logs:
-
-```sh
-systemctl status tor-mode.service tor.service
-journalctl -u tor.service -b
-sudo nft list table inet tor_mode
-```
-
-To uninstall and remove only this integration, run `sudo bash ./uninstall.sh "$USER"`. This leaves Tor installed and preserves the backups.
+MIT.

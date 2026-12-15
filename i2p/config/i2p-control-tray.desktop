@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=I2P router toggle
+Name[tr]=I2P yönlendirici anahtarı
+Comment=Toggle the local I2P router
+Comment[tr]=Yerel I2P yönlendiricisini açıp kapat
+Exec=/usr/bin/python /usr/local/share/i2p-control/i2p-tray.py
+Icon=network-vpn-symbolic
+Terminal=false
+X-GNOME-Autostart-enabled=true
